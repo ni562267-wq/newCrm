@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>CRM холодных звонков</title>
+<meta name="claude:search" content="Мини-приложение CRM для холодных звонков в стиле сетки 10px: четыре крупных счётчика, полоса воронки, список лидов с цветным статусом, результат звонка, время перезвона, заметки, импорт и поиск. Режим «Следующий лид», быстрый перенос перезвона, цель звонков на день, конверсия и фильтры по всем статусам. Статусы цветные: отказ красный, интерес оранжевый, клиент зелёный. Светлая и тёмная тема, подстраивается под Telegram.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9ecf2;--card:#fff;--tx:#12131a;--hint:#6c7285;--ac:#2b3bff;--act:#fff;--red:#e5383b;--ok:#12a150;--line:#12131a0d;--bd:#12131a1a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161f;--card:#1e2130;--tx:#eef0f7;--hint:#8e94aa;--ac:#6b78ff;--line:#ffffff0a;--bd:#ffffff1c}}
+:root[data-theme="dark"]{--bg:#14161f;--card:#1e2130;--tx:#eef0f7;--hint:#8e94aa;--ac:#6b78ff;--line:#ffffff0a;--bd:#ffffff1c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) linear-gradient(var(--line) 1px,transparent 1px) 0 0/10px 10px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:10px 10px;color:var(--tx);font:500 15px/1.4 Manrope,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 20px 110px;max-width:560px;margin-inline:auto;min-height:100vh}
+h1{font:700 30px/1 Unbounded,Manrope,sans-serif;margin:10px 0 20px;letter-spacing:-.02em}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{position:relative;background:var(--card);border:1.5px solid var(--bd);border-radius:6px;padding:14px 14px 12px;text-align:left;color:var(--tx);font:inherit;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+.stat:active{transform:scale(.97)}
+.stat b{display:block;font:700 40px/1 Unbounded,Manrope,sans-serif;letter-spacing:-.03em;margin-bottom:8px;min-height:40px}
+.stat span{font-size:13px;color:var(--hint)}
+.stat.on{background:var(--c,var(--ac));border-color:var(--c,var(--ac));color:#fff}
+.stat.on span{color:#ffffffcc}
+.funnel{display:flex;gap:2px;height:10px;margin:14px 0 20px}
+.funnel i{display:block;height:100%;min-width:4px;border-radius:2px;background:var(--c);transition:flex-grow .5s}
+input,select,textarea{width:100%;font:inherit;color:var(--tx);background:var(--card);border:1.5px solid var(--bd);border-radius:6px;padding:12px;margin:0 0 10px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:1px}
+.search{margin:0 0 10px}
+.lead{--c:#8e94aa;display:flex;gap:10px;align-items:center;background:var(--card);border:1.5px solid var(--bd);border-left:10px solid var(--c);border-radius:6px;padding:12px;margin-bottom:10px}
+.lead[data-r=new]{--c:#7d839a}.lead[data-r=nodial]{--c:#7c6cf0}.lead[data-r=callback]{--c:#3b82f6}.lead[data-r=interest]{--c:#ff8a1f}.lead[data-r=client]{--c:#12a150}.lead[data-r=refuse]{--c:#e5383b}
+.lead{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 12%,transparent),transparent 65%),var(--card)}
+.tag{background:var(--c);color:#fff}
+.stat span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:6px}
+.stat.on span::before{outline:1.5px solid #fff}
+.chip[data-f]:not(.on)::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--c);margin-right:6px}
+.chip[data-f=all].on{color:var(--bg)}
+.main{flex:1;min-width:0;cursor:pointer}
+.main b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:13px;color:var(--hint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub.late{color:var(--red);font-weight:700}
+.tag{font-size:12px;font-weight:700;padding:4px 8px;border-radius:4px;border:1.5px solid var(--c);white-space:nowrap}
+.call{display:grid;place-items:center;width:40px;height:40px;border-radius:6px;background:var(--tx);color:var(--bg);flex:none}
+.call svg{width:18px;height:18px}
+.empty{text-align:center;color:var(--hint);padding:40px 12px;border:1.5px dashed var(--bd);border-radius:6px}
+.note{text-align:center;font-size:12px;color:var(--hint);margin-top:20px}
+.fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;gap:10px}
+.fab button{width:56px;height:56px;border-radius:6px;border:0;font-size:26px;background:var(--ac);color:var(--act);cursor:pointer;transition:transform .2s}
+.fab button:active{transform:scale(.92)}
+.fab .alt{background:var(--card);color:var(--tx);border:1.5px solid var(--bd);font-size:22px}
+.ov{position:fixed;inset:0;background:#0a0b1099;display:flex;align-items:flex-end;z-index:5;visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
+.ov.show{visibility:visible;opacity:1}
+.sheet{background:var(--bg);width:100%;max-width:560px;margin:0 auto;border-radius:10px 10px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));max-height:92%;overflow-y:auto;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.ov.show .sheet{transform:none}
+.sheet h2{font:700 18px Unbounded,Manrope,sans-serif;margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--hint);margin:0 0 4px}
+.row{display:flex;gap:8px}
+.btn{flex:1;border:0;border-radius:6px;padding:14px;font:inherit;font-weight:700;background:var(--ac);color:var(--act);cursor:pointer}
+.btn.sec{background:var(--card);color:var(--tx);border:1.5px solid var(--bd)}
+.btn.del{background:var(--card);color:var(--red);border:1.5px solid var(--bd)}
+textarea{min-height:140px;resize:vertical}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.chip{flex:none;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);border-radius:6px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--c,var(--tx));color:#fff;border-color:var(--c,var(--tx))}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--hint);margin:0 0 12px}
+.bar{height:4px;background:var(--bd);border-radius:2px;margin-top:10px;overflow:hidden}
+.stat.on .bar{background:#ffffff44}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .5s}
+.stat.on .bar i{background:#fff}
+.snz{display:flex;gap:6px;margin:0 0 10px}
+.snz .chip{flex:1}
+.hist{font-size:13px;color:var(--hint);margin:0 0 12px}
+.pre{position:fixed;inset:0;z-index:9;background:var(--tx);color:var(--bg);display:grid;place-items:center;font:700 44px Unbounded,Manrope,sans-serif;transition:transform .6s cubic-bezier(.7,0,.2,1)}
+.pre.out{transform:translateY(-100%)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.pre{display:none}}
+</style>
+</head>
+<body>
+<div class="pre" id="pre"><span id="preT">CRM</span></div>
+<h1 id="ttl">Звонки</h1>
+<div class="stats" id="stats"></div>
+<div class="funnel" id="fun"></div>
+<div class="meta" id="meta"></div>
+<div class="chips" id="chips"></div>
+<input class="search" id="q" type="search" placeholder="Поиск по названию, телефону, заметке">
+<div id="list"></div>
+<div class="note">Данные хранятся в приложении на этом устройстве</div>
+<div class="fab"><button class="alt" id="bNext" aria-label="Следующий лид">▶</button><button class="alt" id="bImp" aria-label="Импорт">⇪</button><button id="bAdd" aria-label="Новый лид">+</button></div>
+
+<div class="ov" id="ovLead"><div class="sheet">
+<h2 id="lt">Новый лид</h2>
+<label for="fName">Название</label><input id="fName" placeholder="Компания или имя">
+<label for="fPhone">Телефон</label><input id="fPhone" type="tel" placeholder="+7 900 000-00-00">
+<label>Результат звонка</label><div class="chips" id="resC" style="flex-wrap:wrap"></div><select id="fRes" hidden></select>
+<div id="cbBox"><label for="fCb">Перезвонить</label><input id="fCb" type="datetime-local"><div class="snz"><button type="button" class="chip" data-snz="1h">Через час</button><button type="button" class="chip" data-snz="tm">Завтра 10:00</button><button type="button" class="chip" data-snz="3d">Через 3 дня</button></div></div>
+<label for="fNote">Заметка</label><textarea id="fNote" style="min-height:80px"></textarea>
+<div class="hist" id="hist"></div>
+<div class="row"><button class="btn del" id="bDel">Удалить</button><button class="btn sec" data-close>Отмена</button><button class="btn" id="bSave">Сохранить</button></div>
+</div></div>
+
+<div class="ov" id="ovImp"><div class="sheet">
+<h2>Импорт лидов</h2>
+<label for="fGoal">Цель: звонков в день</label><input id="fGoal" type="number" min="1" inputmode="numeric">
+<label for="fImp">Один лид в строке: название, телефон</label>
+<textarea id="fImp" placeholder="Кафе Уют, +7 900 111-22-33&#10;Автосервис Мотор +7 900 444-55-66"></textarea>
+<div class="hist" id="impMsg"></div>
+<div class="row"><button class="btn sec" id="bExp">Экспорт</button><button class="btn sec" data-close>Закрыть</button><button class="btn" id="bDoImp">Добавить</button></div>
+</div></div>
+
+<script>
+const K='crm.leads.v1',R={new:'Новый',nodial:'Не дозвонился',callback:'Перезвонить',interest:'Интерес',client:'Клиент',refuse:'Отказ'};
+const CL={new:'#7d839a',nodial:'#7c6cf0',callback:'#3b82f6',interest:'#ff8a1f',client:'#12a150',refuse:'#e5383b'};
+const PH=/\+?\d[\d\s()\-]{5,}\d/;
+let leads=[],filter='all',q='',editId=null,prev={},goal=50;
+try{leads=JSON.parse(localStorage.getItem(K)||'[]');goal=+localStorage.getItem('crm.goal')||50}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(leads))}catch(e){}};
+try{const p=new URLSearchParams(location.hash.slice(1)).get('tgWebAppThemeParams');if(p){const t=JSON.parse(p),m={bg_color:'--bg',secondary_bg_color:'--card',text_color:'--tx',hint_color:'--hint',button_color:'--ac',button_text_color:'--act'};for(const k in m)if(t[k])document.documentElement.style.setProperty(m[k],t[k])}}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=t=>new Date(t).toDateString()===new Date().toDateString();
+const fmt=t=>new Date(t).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const loc=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())};
+$('fRes').innerHTML=Object.entries(R).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function scramble(el,t){
+  if(still){el.textContent=t;return}
+  const g='0123456789#%/+',N=14;let i=0;
+  const id=setInterval(()=>{i++;el.textContent=t.split('').map((c,k)=>k<i/N*t.length?c:g[Math.random()*g.length|0]).join('');if(i>=N){clearInterval(id);el.textContent=t}},35);
+}
+const PHONE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+
+function render(){
+  const n=r=>leads.filter(l=>l.result===r).length;
+  const td=leads.reduce((s,l)=>s+l.calls.filter(today).length,0);
+  const S=[['today',td,'Звонков из '+goal],['callback',n('callback'),'К перезвону'],['interest',n('interest'),'Интерес'],['client',n('client'),'Клиенты']];
+  $('stats').innerHTML=S.map(s=>'<button class="stat'+(filter===s[0]?' on':'')+'" style="--c:'+(CL[s[0]]||'var(--tx)')+'" data-f="'+s[0]+'"><b data-k="'+s[0]+'" data-v="'+s[1]+'">'+(prev[s[0]]===s[1]?s[1]:'')+'</b><span>'+s[2]+'</span>'+(s[0]==='today'?'<div class="bar"><i style="width:'+Math.min(100,td/goal*100)+'%"></i></div>':'')+'</button>').join('');
+  S.forEach(s=>{if(prev[s[0]]!==s[1]){scramble($('stats').querySelector('[data-k="'+s[0]+'"]'),String(s[1]));prev[s[0]]=s[1]}});
+  $('fun').innerHTML=Object.keys(R).filter(r=>n(r)).map(r=>'<i style="--c:'+CL[r]+';flex:'+n(r)+'" title="'+R[r]+': '+n(r)+'"></i>').join('');
+  const now=Date.now(),late=l=>l.result==='callback'&&l.cb&&l.cb<now;
+  const ov=leads.filter(late).length,cv=leads.length?Math.round(n('client')/leads.length*100):0;
+  $('meta').innerHTML='<span>Лидов: '+leads.length+', конверсия '+cv+'%</span><span style="color:var(--red);font-weight:700">'+(ov?'Просрочено: '+ov:'')+'</span>';
+  const cs=$('chips').scrollLeft;
+  $('chips').innerHTML=[['all','Все'],...Object.entries(R)].map(([k,v])=>'<button class="chip'+(filter===k?' on':'')+'" style="--c:'+(CL[k]||'var(--tx)')+'" data-f="'+k+'">'+v+'</button>').join('');
+  $('chips').scrollLeft=cs;
+  let a=leads.filter(l=>filter==='all'||(filter==='today'?l.calls.some(today):l.result===filter));
+  if(q){const s=q.toLowerCase();a=a.filter(l=>(l.name+' '+l.phone+' '+l.note).toLowerCase().includes(s))}
+  a.sort((x,y)=>(late(y)-late(x))||(y.upd-x.upd));
+  $('list').innerHTML=a.length?a.map(l=>{
+    const sub=l.result==='callback'&&l.cb?'Перезвонить: '+fmt(l.cb):(l.note||l.phone||'');
+    return '<div class="lead" data-r="'+l.result+'"><div class="main" data-edit="'+l.id+'"><b>'+esc(l.name||l.phone)+'</b><div class="sub'+(late(l)?' late':'')+'">'+esc(l.name&&l.phone?l.phone+' · ':'')+esc(sub)+(l.calls.length?' · звонков: '+l.calls.length:'')+'</div></div><span class="tag">'+R[l.result]+'</span>'+(l.phone?'<a class="call" href="tel:'+esc(l.phone.replace(/[^\d+]/g,''))+'" aria-label="Позвонить">'+PHONE+'</a>':'')+'</div>';
+  }).join(''):'<div class="empty">'+(leads.length?'Ничего не найдено':'Пока пусто. Нажмите + или ⇪, чтобы добавить лидов.')+'</div>';
+}
+function openLead(id){
+  editId=id;const l=leads.find(x=>x.id===id)||{name:'',phone:'',result:'new',cb:0,note:''};
+  $('lt').textContent=id?'Лид':'Новый лид';
+  $('fName').value=l.name;$('fPhone').value=l.phone;$('fRes').value=l.result;$('fNote').value=l.note;
+  $('fCb').value=l.cb?loc(new Date(l.cb)):'';$('bDel').style.display=id?'':'none';cbShow();paintRes();
+  const hc=l.calls||[];$('hist').textContent=hc.length?'Звонков: '+hc.length+'. Последний: '+fmt(hc[hc.length-1]):'Звонков пока не было';
+  $('ovLead').classList.add('show');
+}
+function cbShow(){$('cbBox').style.display=$('fRes').value==='callback'?'':'none'}
+function paintRes(){$('resC').innerHTML=Object.keys(R).map(r=>'<button type="button" class="chip'+($('fRes').value===r?' on':'')+'" style="--c:'+CL[r]+'" data-res="'+r+'">'+R[r]+'</button>').join('')}
+$('fRes').onchange=()=>{cbShow();if($('fRes').value==='callback'&&!$('fCb').value){const d=new Date();d.setDate(d.getDate()+1);d.setHours(10,0,0,0);$('fCb').value=loc(d)}};
+$('bSave').onclick=()=>{
+  const name=$('fName').value.trim(),phone=$('fPhone').value.trim();
+  if(!name&&!phone){$('fName').focus();return}
+  const res=$('fRes').value,cb=res==='callback'&&$('fCb').value?new Date($('fCb').value).getTime():0;
+  let l=leads.find(x=>x.id===editId);
+  if(!l){l={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),calls:[],result:'new'};leads.push(l)}
+  if(res!==l.result&&res!=='new')l.calls.push(Date.now());
+  Object.assign(l,{name,phone,result:res,cb,note:$('fNote').value.trim(),upd:Date.now()});
+  save();render();$('ovLead').classList.remove('show');
+};
+$('bDel').onclick=()=>{leads=leads.filter(x=>x.id!==editId);save();render();$('ovLead').classList.remove('show')};
+$('bDoImp').onclick=()=>{
+  let c=0,d=0;const dg=s=>s.replace(/\D/g,''),seen=new Set(leads.map(l=>dg(l.phone)).filter(Boolean));
+  $('fImp').value.split('\n').forEach(line=>{
+    line=line.trim();if(!line)return;
+    const m=line.match(PH),phone=m?m[0].trim():'',name=line.replace(PH,'').replace(/^[\s,;\-–|]+|[\s,;\-–|]+$/g,'');
+    if(phone&&seen.has(dg(phone))){d++;return}seen.add(dg(phone));leads.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,phone,result:'new',cb:0,note:'',calls:[],upd:Date.now()+c});c++;
+  });
+  const g=+$('fGoal').value;if(g>0&&g!==goal){goal=g;try{localStorage.setItem('crm.goal',g)}catch(e){}}
+  if(c){save();$('fImp').value=''}
+  render();$('impMsg').textContent=c||d?'Добавлено: '+c+(d?'. Дублей по телефону пропущено: '+d:''):'';
+  if(!d)$('ovImp').classList.remove('show');
+};
+$('bExp').onclick=()=>{$('fImp').value=leads.map(l=>[l.name,l.phone,R[l.result],l.note].join(', ')).join('\n');$('fImp').select()};
+$('bAdd').onclick=()=>openLead(null);
+document.querySelectorAll('[data-snz]').forEach(b=>b.onclick=()=>{const d=new Date(),k=b.dataset.snz;if(k==='1h')d.setHours(d.getHours()+1);else{d.setDate(d.getDate()+(k==='tm'?1:3));d.setHours(10,0,0,0)}$('fRes').value='callback';cbShow();paintRes();$('fCb').value=loc(d)});
+$('bNext').onclick=()=>{const t=Date.now(),p=l=>l.result==='callback'&&l.cb&&l.cb<=t?0:l.result==='new'?1:l.result==='nodial'?2:l.result==='callback'?3:9;const a=leads.filter(l=>p(l)<9).sort((x,y)=>p(x)-p(y)||(x.cb||0)-(y.cb||0)||x.upd-y.upd);if(a[0])openLead(a[0].id);else $('ovImp').classList.add('show')};
+$('bImp').onclick=()=>{$('fGoal').value=goal;$('impMsg').textContent='';$('ovImp').classList.add('show')};
+$('q').oninput=e=>{q=e.target.value.trim();render()};
+document.addEventListener('click',e=>{
+  const t=e.target,f=t.closest('[data-f]'),ed=t.closest('[data-edit]');
+  if(f){filter=filter===f.dataset.f?'all':f.dataset.f;render()}
+  else if(ed)openLead(ed.dataset.edit);
+  else if(t.closest('[data-res]')){$('fRes').value=t.closest('[data-res]').dataset.res;$('fRes').onchange();paintRes()}
+  else if(t.closest('[data-close]')||t.classList.contains('ov'))document.querySelectorAll('.ov').forEach(o=>o.classList.remove('show'));
+});
+render();
+scramble($('preT'),'CRM');
+setTimeout(()=>{$('pre').classList.add('out');scramble($('ttl'),'Звонки')},still?0:900);
+</script>
+</body>
+</html>
